@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diario Alimentare Gemelle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+        .day-cell {
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body class="p-4 flex justify-center">
+
+    <div id="main-container" class="container mx-auto space-y-8 pb-8">
+        <header class="text-center mt-8">
+            <h1 class="text-4xl font-bold text-slate-800">Diario Alimentare Gemelle</h1>
+            <p class="mt-2 text-lg text-slate-600">Registra i pasti di Anita e Daria</p>
+        </header>
+
+        <!-- Sezione per l'aggiunta di un pasto -->
+        <section class="card p-6 md:p-8">
+            <h2 class="text-2xl font-semibold mb-6 text-slate-700">Aggiungi un nuovo pasto</h2>
+            <form id="food-entry-form" class="space-y-6">
+                
+                <!-- Scelta della figlia/e -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-700">Chi ha mangiato?</label>
+                    <div class="flex space-x-4">
+                        <label class="flex items-center space-x-2 cursor-pointer p-3 rounded-xl bg-slate-100 has-[:checked]:bg-blue-200 transition-colors">
+                            <input type="checkbox" name="child" value="Anita" id="child-anita" class="text-blue-600 focus:ring-blue-500 rounded-full h-4 w-4">
+                            <span class="text-slate-900 font-semibold">Anita</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer p-3 rounded-xl bg-slate-100 has-[:checked]:bg-pink-200 transition-colors">
+                            <input type="checkbox" name="child" value="Daria" id="child-daria" class="text-pink-600 focus:ring-pink-500 rounded-full h-4 w-4">
+                            <span class="text-slate-900 font-semibold">Daria</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Dettagli del pasto -->
+                <div>
+                    <label for="meal-type" class="block text-sm font-medium text-slate-700">Tipo di pasto</label>
+                    <select id="meal-type" name="mealType" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3">
+                        <option value="">Seleziona</option>
+                        <option value="Colazione">Colazione</option>
+                        <option value="Pranzo">Pranzo</option>
+                        <option value="Merenda">Merenda</option>
+                        <option value="Cena">Cena</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="food-item" class="block text-sm font-medium text-slate-700">Cosa ha mangiato?</label>
+                    <input type="text" id="food-item" name="foodItem" placeholder="es. Pappa, frutta, latte" required list="food-suggestions" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3">
+                    <datalist id="food-suggestions"></datalist>
+                </div>
+
+                <div>
+                    <label for="meal-time" class="block text-sm font-medium text-slate-700">Ora del pasto</label>
+                    <input type="time" id="meal-time" name="mealTime" required class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3">
+                </div>
+                
+                <!-- Nuovo campo note -->
+                <div>
+                    <label for="meal-notes" class="block text-sm font-medium text-slate-700">Note (opzionale)</label>
+                    <textarea id="meal-notes" name="mealNotes" placeholder="Dettagli sul pasto, quantità, ecc." rows="3" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3"></textarea>
+                </div>
+
+                <button type="submit" class="w-full flex justify-center py-3 px-6 border border-transparent rounded-xl shadow-sm text-lg font-bold text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                    Aggiungi pasto
+                </button>
+            </form>
+        </section>
+
+        <!-- Sezione per la visualizzazione del diario (calendario) -->
+        <section class="card p-6 md:p-8">
+            <h2 class="text-2xl font-semibold mb-6 text-slate-700 text-center">Diario Alimentare</h2>
+            
+            <!-- Navigazione calendario -->
+            <div class="flex justify-between items-center mb-4">
+                <button id="prev-btn" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <h3 id="calendar-title" class="text-lg font-semibold text-slate-800"></h3>
+                <button id="next-btn" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                </button>
+            </div>
+            
+            <!-- Nomi dei giorni della settimana -->
+            <div class="calendar-grid text-center font-bold text-sm text-slate-500 mb-2">
+                <span>Lun</span>
+                <span>Mar</span>
+                <span>Mer</span>
+                <span>Gio</span>
+                <span>Ven</span>
+                <span>Sab</span>
+                <span>Dom</span>
+            </div>
+
+            <!-- Griglia del calendario -->
+            <div id="log-container" class="calendar-grid">
+                <!-- I giorni del calendario verranno generati qui -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Modale per messaggi -->
+    <div id="message-modal" class="hidden message-box bg-white p-6 rounded-2xl shadow-xl border border-gray-200">
+        <p id="message-text" class="text-center text-gray-800"></p>
+        <button id="close-message" class="mt-4 w-full py-2 px-4 bg-blue-500 text-white rounded-xl hover:bg-blue-600">OK</button>
+    </div>
+
+    <!-- Script per Firebase e la logica dell'app -->
+    <script type="module">
+        // Importa le librerie Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, doc, updateDoc, deleteDoc, getDocs, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variabili globali fornite dall'ambiente Canvas. NON MODIFICARE.
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Inizializza Firebase
+        if (!firebaseConfig || Object.keys(firebaseConfig).length === 0) {
+            console.error("Firebase config is missing. App cannot function.");
+        }
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // Imposta il livello di log per il debug di Firestore
+        setLogLevel('debug');
+        
+        // Elementi DOM
+        const form = document.getElementById('food-entry-form');
+        const logContainer = document.getElementById('log-container');
+        const calendarTitle = document.getElementById('calendar-title');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const messageModal = document.getElementById('message-modal');
+        const messageText = document.getElementById('message-text');
+        const closeMessageBtn = document.getElementById('close-message');
+        const foodSuggestionsDatalist = document.getElementById('food-suggestions');
+
+        let userId = null;
+        let unsubscribeFromFirestore = null;
+        let unsubscribeFromSuggestions = null;
+        let currentCalendarDate = new Date();
+
+        // Funzione per mostrare un messaggio personalizzato
+        const showMessage = (text) => {
+            messageText.textContent = text;
+            messageModal.classList.remove('hidden');
+        };
+
+        // Funzione per nascondere il messaggio
+        closeMessageBtn.addEventListener('click', () => {
+            messageModal.classList.add('hidden');
+        });
+
+        // Autenticazione utente e avvio listener
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                console.log("Utente autenticato. UID:", user.uid);
+                userId = user.uid;
+                // Avvia i listener di Firestore solo dopo l'autenticazione
+                listenForFoodLog();
+                listenForFoodSuggestions();
+            } else {
+                console.log("Nessun utente autenticato. Tentativo di accesso anonimo o con token personalizzato.");
+                // Se non c'è utente, prova a firmare con il token personalizzato o in modo anonimo
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (error) {
+                    console.error("Errore nel processo di autenticazione:", error);
+                }
+            }
+        });
+        
+        // Funzione per ascoltare i suggerimenti in tempo reale
+        const listenForFoodSuggestions = () => {
+            if (unsubscribeFromSuggestions) {
+                unsubscribeFromSuggestions();
+            }
+            if (!userId) return;
+
+            const suggestionsCollectionPath = `/artifacts/${appId}/users/${userId}/food-suggestions`;
+            unsubscribeFromSuggestions = onSnapshot(collection(db, suggestionsCollectionPath), (snapshot) => {
+                foodSuggestionsDatalist.innerHTML = '';
+                snapshot.docs.forEach(doc => {
+                    const option = document.createElement('option');
+                    option.value = doc.data().food;
+                    foodSuggestionsDatalist.appendChild(option);
+                });
+            }, (error) => {
+                console.error("Errore nel recupero dei suggerimenti: ", error);
+            });
+        };
+
+        // Funzione per riassegnare i numeri dei pasti in base all'orario
+        const reassignMealNumbersForToday = async () => {
+            if (!userId) return;
+
+            const now = new Date();
+            const todayDateString = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
+            const todayQuery = query(collection(db, `/artifacts/${appId}/users/${userId}/food-diary`), where("date", "==", todayDateString));
+            
+            const querySnapshot = await getDocs(todayQuery);
+            const mealsToUpdate = [];
+            querySnapshot.forEach(doc => {
+                mealsToUpdate.push({ id: doc.id, data: doc.data() });
+            });
+            
+            // Ordina i pasti in base all'orario
+            mealsToUpdate.sort((a, b) => a.data.time.localeCompare(b.data.time));
+
+            // Aggiorna ogni documento con il nuovo numero del pasto
+            for (let i = 0; i < mealsToUpdate.length; i++) {
+                const meal = mealsToUpdate[i];
+                const newMealNumber = i + 1;
+                const docRef = doc(db, `/artifacts/${appId}/users/${userId}/food-diary`, meal.id);
+                // Aggiorna solo se il numero è cambiato per evitare scritture inutili
+                if (meal.data.mealNumber !== newMealNumber) {
+                    await updateDoc(docRef, { mealNumber: newMealNumber });
+                }
+            }
+        };
+
+        // Gestione dell'invio del modulo
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!userId) {
+                showMessage("Autenticazione in corso. Riprova tra un attimo.");
+                return;
+            }
+
+            const formData = new FormData(form);
+            const children = Array.from(document.querySelectorAll('input[name="child"]:checked')).map(el => el.value);
+            if (children.length === 0) {
+                showMessage("Seleziona almeno una bambina.");
+                return;
+            }
+
+            const foodItem = formData.get('foodItem').trim();
+            const mealTime = formData.get('mealTime');
+            const mealNotes = formData.get('mealNotes');
+            const mealType = formData.get('mealType');
+            const now = new Date();
+            const todayDateString = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
+
+            try {
+                // Aggiungi il nuovo pasto con un numero temporaneo
+                const entryData = {
+                    children: children,
+                    food: foodItem,
+                    time: mealTime,
+                    mealType: mealType,
+                    mealNumber: 0, // Placeholder che verrà aggiornato
+                    date: todayDateString,
+                    timestamp: serverTimestamp(),
+                    notes: mealNotes
+                };
+
+                const collectionPath = `/artifacts/${appId}/users/${userId}/food-diary`;
+                await addDoc(collection(db, collectionPath), entryData);
+                
+                // Aggiungi il cibo alla lista dei suggerimenti se non esiste già
+                const suggestionsCollectionPath = `/artifacts/${appId}/users/${userId}/food-suggestions`;
+                const q = query(collection(db, suggestionsCollectionPath), where("food", "==", foodItem));
+                const existingSuggestion = await getDocs(q);
+                if (existingSuggestion.empty && foodItem) {
+                    await addDoc(collection(db, suggestionsCollectionPath), { food: foodItem });
+                }
+
+                // Ricalcola e riassegna i numeri dei pasti per l'intera giornata
+                await reassignMealNumbersForToday();
+                
+                form.reset();
+                showMessage("Pasto aggiunto con successo e ordinato!");
+            } catch (error) {
+                console.error("Errore nell'aggiunta del documento: ", error);
+                showMessage("Si è verificato un errore. Riprova.");
+            }
+        });
+
+        // Funzione per ascoltare in tempo reale le modifiche al database
+        const listenForFoodLog = () => {
+            if (unsubscribeFromFirestore) {
+                unsubscribeFromFirestore();
+            }
+            if (!userId) return;
+
+            const collectionPath = `/artifacts/${appId}/users/${userId}/food-diary`;
+            const q = query(collection(db, collectionPath));
+
+            unsubscribeFromFirestore = onSnapshot(q, (snapshot) => {
+                const mealsData = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+                updateCalendar(mealsData);
+            }, (error) => {
+                console.error("Errore nel recupero dei dati: ", error);
+                logContainer.innerHTML = `<p class="text-center text-red-500">Errore nel caricamento dei dati: ${error.message}</p>`;
+            });
+        };
+
+        // Funzione per aggiornare la visualizzazione del calendario
+        const updateCalendar = (mealsData) => {
+            logContainer.innerHTML = '';
+            
+            const startOfWeek = new Date(currentCalendarDate);
+            startOfWeek.setDate(currentCalendarDate.getDate() - startOfWeek.getDay() + (startOfWeek.getDay() === 0 ? -6 : 1)); // Inizia da lunedì
+            startOfWeek.setHours(0, 0, 0, 0);
+            
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(startOfWeek.getDate() + 13); // Due settimane
+            endOfWeek.setHours(23, 59, 59, 999);
+
+            // Mappa i pasti per data
+            const mealsByDate = new Map();
+            mealsData.forEach(meal => {
+                const date = meal.date;
+                if (!mealsByDate.has(date)) {
+                    mealsByDate.set(date, []);
+                }
+                mealsByDate.get(date).push(meal);
+            });
+
+            // Ordina i pasti all'interno di ogni giorno
+            mealsByDate.forEach(meals => meals.sort((a, b) => {
+                if (a.mealNumber < b.mealNumber) return -1;
+                if (a.mealNumber > b.mealNumber) return 1;
+                return 0;
+            }));
+
+            // Aggiorna il titolo del calendario
+            const startMonth = startOfWeek.toLocaleString('default', { month: 'long' });
+            const endMonth = endOfWeek.toLocaleString('default', { month: 'long' });
+            const startYear = startOfWeek.getFullYear();
+            const endYear = endOfWeek.getFullYear();
+            calendarTitle.textContent = `${startOfWeek.getDate()} ${startMonth} ${startYear} - ${endOfWeek.getDate()} ${endMonth} ${endYear}`;
+
+            // Genera le celle del calendario
+            let currentDate = new Date(startOfWeek);
+            while (currentDate <= endOfWeek) {
+                const dateString = `${currentDate.getFullYear()}-${(currentDate.getMonth() + 1).toString().padStart(2, '0')}-${currentDate.getDate().toString().padStart(2, '0')}`;
+                
+                const dayCell = document.createElement('div');
+                dayCell.classList.add('day-cell');
+                
+                const dayNumber = document.createElement('div');
+                dayNumber.classList.add('text-lg', 'font-semibold', 'text-slate-700', 'mb-2');
+                dayNumber.textContent = currentDate.getDate();
+                dayCell.appendChild(dayNumber);
+
+                const mealsForDay = mealsByDate.get(dateString) || [];
+                
+                mealsForDay.forEach(meal => {
+                    const mealDiv = document.createElement('div');
+                    mealDiv.classList.add('relative', 'p-2', 'rounded-lg', 'text-sm', 'mb-2', 'shadow-sm', 'bg-slate-100');
+
+                    let childIcons = meal.children.map(child => {
+                        if (child === 'Anita') return `<span class="bg-blue-200 text-blue-800 rounded-full px-2 py-0.5 text-xs font-semibold">A</span>`;
+                        if (child === 'Daria') return `<span class="bg-pink-200 text-pink-800 rounded-full px-2 py-0.5 text-xs font-semibold">D</span>`;
+                    }).join(' ');
+
+                    mealDiv.innerHTML = `
+                        <div class="flex items-center space-x-2">
+                           ${childIcons}
+                        </div>
+                        <p class="font-bold text-slate-800 mt-1">${meal.food}</p>
+                        <div class="flex justify-between items-center text-xs text-slate-500 mt-1">
+                            <span>Pasto n. ${meal.mealNumber}</span>
+                            <span>${meal.time}</span>
+                        </div>
+                        <div class="text-xs font-bold text-slate-700 mt-1">${meal.mealType}</div>
+                        ${meal.notes ? `<p class="text-xs text-slate-600 italic mt-1">${meal.notes}</p>` : ''}
+                        <button data-id="${meal.id}" class="delete-btn absolute top-1 right-1 text-red-400 hover:text-red-600 transition-colors hidden">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.035 21H7.965a2 2 0 01-1.99-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                             </svg>
+                        </button>
+                    `;
+                    dayCell.appendChild(mealDiv);
+
+                    // Mostra il pulsante di eliminazione al passaggio del mouse
+                    mealDiv.addEventListener('mouseenter', () => mealDiv.querySelector('.delete-btn').classList.remove('hidden'));
+                    mealDiv.addEventListener('mouseleave', () => mealDiv.querySelector('.delete-btn').classList.add('hidden'));
+
+                    // Aggiungi event listener per il bottone di eliminazione
+                    mealDiv.querySelector('.delete-btn').addEventListener('click', async (e) => {
+                        const docId = e.currentTarget.dataset.id;
+                        await deleteEntry(docId);
+                    });
+                });
+
+                logContainer.appendChild(dayCell);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+        };
+
+        // Funzione per navigare nel calendario
+        prevBtn.addEventListener('click', () => {
+            currentCalendarDate.setDate(currentCalendarDate.getDate() - 14);
+            // La visualizzazione viene aggiornata automaticamente dal listener
+        });
+
+        nextBtn.addEventListener('click', () => {
+            currentCalendarDate.setDate(currentCalendarDate.getDate() + 14);
+            // La visualizzazione viene aggiornata automaticamente dal listener
+        });
+
+        // Funzione per eliminare un pasto
+        const deleteEntry = async (docId) => {
+            if (!userId) {
+                showMessage("Utente non autenticato.");
+                return;
+            }
+            try {
+                const docPath = `/artifacts/${appId}/users/${userId}/food-diary/${docId}`;
+                await deleteDoc(doc(db, docPath));
+                // Ricalcola e riassegna i numeri dei pasti per l'intera giornata dopo l'eliminazione
+                await reassignMealNumbersForToday();
+                showMessage("Pasto eliminato.");
+            } catch (error) {
+                console.error("Errore nell'eliminazione del documento: ", error);
+                showMessage("Si è verificato un errore nell'eliminazione. Riprova.");
+            }
+        };
+    </script>
+</body>
+</html>
